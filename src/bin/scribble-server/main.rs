@@ -226,6 +226,7 @@ async fn transcribe(
         output_type,
         incremental_min_window_seconds: 1,
         emit_single_segments: false,
+        abort_signal: None,
     };
 
     let content_type = match opts.output_type {

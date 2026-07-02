@@ -108,7 +108,24 @@ pub(super) fn run_whisper_full(
     opts: &Opts,
     samples: &[f32],
 ) -> Result<WhisperState> {
-    let params = build_full_params(opts);
+    let mut params = build_full_params(opts);
+
+    // The raw setters are used instead of `set_abort_callback_safe` because the
+    // safe variant's trampoline is instantiated with the concrete closure type
+    // while the stored user_data points at a `Box<dyn FnMut>` (type confusion),
+    // and it leaks the boxed closure on every run.
+    unsafe extern "C" fn abort_signalled(user_data: *mut std::ffi::c_void) -> bool {
+        let flag = unsafe { &*(user_data as *const std::sync::atomic::AtomicBool) };
+        flag.load(std::sync::atomic::Ordering::Relaxed)
+    }
+    if let Some(signal) = &opts.abort_signal {
+        // Safety: `signal` is borrowed from `opts`, which outlives the `full()`
+        // call below — the only window in which whisper invokes the callback.
+        unsafe {
+            params.set_abort_callback(Some(abort_signalled));
+            params.set_abort_callback_user_data(std::sync::Arc::as_ptr(signal) as *mut _);
+        }
+    }
 
     let mut state = ctx
         .create_state()

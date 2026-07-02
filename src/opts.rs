@@ -1,3 +1,6 @@
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+
 use crate::output_type::OutputType;
 
 /// Options that control how a transcription is performed.
@@ -38,6 +41,16 @@ pub struct Opts {
 
     /// The desired output format for transcription segments.
     pub output_type: OutputType,
+
+    /// Optional cooperative cancellation signal polled during Whisper inference.
+    ///
+    /// When set, the built-in Whisper backend registers it as whisper.cpp's abort
+    /// callback: once the flag reads `true`, the in-flight inference run stops at
+    /// its next checkpoint and the run surfaces as an error. Callers that set the
+    /// flag should treat that error as a cancelled transcription, not a failure.
+    ///
+    /// When `None`, inference runs to completion.
+    pub abort_signal: Option<Arc<AtomicBool>>,
 
     /// Minimum buffered audio duration (seconds) before running Whisper in incremental mode.
     ///
