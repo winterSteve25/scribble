@@ -82,10 +82,12 @@ fn segment_seconds_from_tokens_or_fallback(
 }
 
 fn build_full_params(opts: &Opts) -> FullParams<'_, '_> {
-    let mut params = FullParams::new(SamplingStrategy::BeamSearch {
-        beam_size: 5,
-        patience: 1.0,
-    });
+    // Greedy instead of beam search. The incremental streaming path re-runs
+    // whisper_full on the growing window many times per utterance, and beam
+    // search (beam_size 5) runs 5 decode hypotheses per step — roughly a 5x
+    // decode cost every pass, which dominated CPU time. Greedy is standard for
+    // real-time transcription; the accuracy delta on clean speech is small.
+    let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 2 });
 
     params.set_n_threads(num_cpus::get() as i32);
     params.set_translate(opts.enable_translate_to_english);
