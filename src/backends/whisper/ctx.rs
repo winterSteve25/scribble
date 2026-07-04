@@ -35,7 +35,7 @@ fn vulkan_loader_available() -> bool {
 
     // kernel32 is always linked on Windows; a minimal LoadLibrary/FreeLibrary probe
     // avoids pulling in a Win32 bindings crate for a single call.
-    extern "system" {
+    unsafe extern "system" {
         fn LoadLibraryW(name: *const u16) -> *mut core::ffi::c_void;
         fn FreeLibrary(module: *mut core::ffi::c_void) -> i32;
     }
